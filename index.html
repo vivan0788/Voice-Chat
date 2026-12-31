@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Word Speaker</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #0f172a;
+            color: #f8fafc;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .card {
+            background: #1e293b;
+            padding: 25px;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 500px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+        }
+        h2 {
+            margin-top: 0;
+            color: #38bdf8;
+        }
+        p {
+            font-size: 14px;
+            color: #cbd5e1;
+        }
+        textarea {
+            width: 100%;
+            height: 150px;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #334155;
+            background: #0f172a;
+            color: #fff;
+            font-size: 16px;
+            box-sizing: border-box;
+            resize: vertical;
+        }
+        .controls {
+            margin-top: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        button {
+            background: #38bdf8;
+            color: #0f172a;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #0ea5e9;
+        }
+        .status {
+            font-size: 13px;
+            color: #94a3b8;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h2>Live Word Speaker</h2>
+        <p>Kuch bhi type karein. Jaise hi <b>Space</b> ya <b>Enter</b> dabayenge, app turant wo word bolega.</p>
+        
+        <textarea id="inputBox" placeholder="Yahan type karna shuru karein..."></textarea>
+        
+        <div class="controls">
+            <div>
+                <label for="rate">Speed: </label>
+                <input type="range" id="rate" min="0.5" max="2" value="1" step="0.1">
+            </div>
+            <button onclick="clearText()">Clear</button>
+        </div>
+        <p class="status" id="status">Last spoken: None</p>
+    </div>
+
+    <script>
+        const inputBox = document.getElementById('inputBox');
+        const rateInput = document.getElementById('rate');
+        const statusText = document.getElementById('status');
+
+        let lastWordCount = 0;
+
+        // Bolne wala function (Browser built-in API)
+        function speak(word) {
+            if (!('speechSynthesis' in window)) {
+                statusText.textContent = "Aapka browser speech support nahi karta.";
+                return;
+            }
+            const utterance = new SpeechSynthesisUtterance(word);
+            utterance.lang = 'en-IN'; // Indian English accent
+            utterance.rate = parseFloat(rateInput.value);
+            window.speechSynthesis.speak(utterance);
+            statusText.textContent = "Last spoken: " + word;
+        }
+
+        // Mobile aur Desktop dono keyboard ke liye 'input' event best hai
+        inputBox.addEventListener('input', (e) => {
+            const text = inputBox.value;
+            // Check karein ki last character space ya newline hai ya nahi
+            if (text.endsWith(' ') || text.endsWith('\n')) {
+                const words = text.trim().split(/\s+/);
+                if (words.length > 0 && words.length !== lastWordCount) {
+                    const lastWord = words[words.length - 1];
+                    speak(lastWord);
+                    lastWordCount = words.length;
+                }
+            } else {
+                const words = text.trim().split(/\s+/);
+                lastWordCount = text.trim() === '' ? 0 : words.length - 1;
+            }
+        });
+
+        function clearText() {
+            inputBox.value = '';
+            lastWordCount = 0;
+            window.speechSynthesis.cancel();
+            statusText.textContent = "Last spoken: None";
+        }
+    </script>
+
+</body>
+</html>
