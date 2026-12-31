@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Live Word Speaker</title>
+    <title>Live Word Speaker | Cyber Demo</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -22,7 +22,7 @@
             padding: 25px;
             border-radius: 12px;
             width: 100%;
-            max-width: 500px;
+            max-width: 520px;
             box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
         }
         h2 {
@@ -35,7 +35,7 @@
         }
         textarea {
             width: 100%;
-            height: 150px;
+            height: 120px;
             padding: 12px;
             border-radius: 8px;
             border: 1px solid #334155;
@@ -48,10 +48,23 @@
         .controls {
             margin-top: 15px;
             display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .row {
+            display: flex;
             justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
             gap: 10px;
+        }
+        select {
+            padding: 6px;
+            border-radius: 6px;
+            background: #0f172a;
+            color: #fff;
+            border: 1px solid #334155;
+            max-width: 220px;
         }
         button {
             background: #38bdf8;
@@ -65,9 +78,20 @@
         button:hover {
             background: #0ea5e9;
         }
-        .status {
+        .security-log {
+            margin-top: 15px;
+            background: #020617;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 10px;
+            font-family: monospace;
             font-size: 13px;
-            color: #94a3b8;
+            color: #4ade80;
+            max-height: 100px;
+            overflow-y: auto;
+        }
+        .alert {
+            color: #f87171;
         }
     </style>
 </head>
@@ -75,49 +99,99 @@
 
     <div class="card">
         <h2>Live Word Speaker</h2>
-        <p>Kuch bhi type karein. Jaise hi <b>Space</b> ya <b>Enter</b> dabayenge, app turant wo word bolega.</p>
+        <p>Type karein aur <b>Space</b> ya <b>Enter</b> dabayein. App turant bolega aur niche keystroke capture log dikhayega.</p>
         
-        <textarea id="inputBox" placeholder="Yahan type karna shuru karein..."></textarea>
+        <textarea id="inputBox" placeholder="Yahan type karein..."></textarea>
         
         <div class="controls">
-            <div>
-                <label for="rate">Speed: </label>
-                <input type="range" id="rate" min="0.5" max="2" value="1" step="0.1">
+            <div class="row">
+                <label for="voiceSelect">Voice:</label>
+                <select id="voiceSelect"></select>
             </div>
-            <button onclick="clearText()">Clear</button>
+            <div class="row">
+                <div>
+                    <label for="rate">Speed: </label>
+                    <input type="range" id="rate" min="0.5" max="2" value="1" step="0.1">
+                </div>
+                <button onclick="clearText()">Clear</button>
+            </div>
         </div>
-        <p class="status" id="status">Last spoken: None</p>
+
+        <p style="font-size: 13px; color: #94a3b8; margin-bottom: 5px;"><b>Cybersecurity Event Monitor:</b></p>
+        <div class="security-log" id="logBox">Waiting for input events...</div>
     </div>
 
     <script>
         const inputBox = document.getElementById('inputBox');
         const rateInput = document.getElementById('rate');
-        const statusText = document.getElementById('status');
+        const voiceSelect = document.getElementById('voiceSelect');
+        const logBox = document.getElementById('logBox');
 
+        let voices = [];
         let lastWordCount = 0;
 
-        // Bolne wala function (Browser built-in API)
-        function speak(word) {
-            if (!('speechSynthesis' in window)) {
-                statusText.textContent = "Aapka browser speech support nahi karta.";
-                return;
-            }
-            const utterance = new SpeechSynthesisUtterance(word);
-            utterance.lang = 'en-IN'; // Indian English accent
-            utterance.rate = parseFloat(rateInput.value);
-            window.speechSynthesis.speak(utterance);
-            statusText.textContent = "Last spoken: " + word;
+        // Device mein available voices ko dropdown mein load karein
+        function loadVoices() {
+            voices = window.speechSynthesis.getVoices();
+            voiceSelect.innerHTML = '';
+
+            voices.forEach((voice, index) => {
+                const option = document.createElement('option');
+                option.value = index;
+                option.textContent = `${voice.name} (${voice.lang})`;
+                if (voice.lang === 'en-IN') {
+                    option.selected = true;
+                }
+                voiceSelect.appendChild(option);
+            });
         }
 
-        // Mobile aur Desktop dono keyboard ke liye 'input' event best hai
-        inputBox.addEventListener('input', (e) => {
+        loadVoices();
+        if (speechSynthesis.onvoiceschanged !== undefined) {
+            speechSynthesis.onvoiceschanged = loadVoices;
+        }
+
+        // Input sanitization (XSS se bachne ke liye basic check)
+        function isSuspicious(word) {
+            const pattern = /<|>|script|alert\(/i;
+            return pattern.test(word);
+        }
+
+        function addLog(message, isWarning = false) {
+            const time = new Date().toLocaleTimeString();
+            const entry = document.createElement('div');
+            if (isWarning) entry.classList.add('alert');
+            // textContent use karne se XSS attack nahi ho sakta
+            entry.textContent = `[${time}] ${message}`;
+            logBox.prepend(entry);
+        }
+
+        function speak(word) {
+            if (!('speechSynthesis' in window)) return;
+
+            const utterance = new SpeechSynthesisUtterance(word);
+            const selectedVoice = voices[voiceSelect.value];
+            if (selectedVoice) {
+                utterance.voice = selectedVoice;
+            }
+            utterance.rate = parseFloat(rateInput.value);
+            window.speechSynthesis.speak(utterance);
+        }
+
+        inputBox.addEventListener('input', () => {
             const text = inputBox.value;
-            // Check karein ki last character space ya newline hai ya nahi
             if (text.endsWith(' ') || text.endsWith('\n')) {
                 const words = text.trim().split(/\s+/);
                 if (words.length > 0 && words.length !== lastWordCount) {
                     const lastWord = words[words.length - 1];
-                    speak(lastWord);
+                    
+                    if (isSuspicious(lastWord)) {
+                        addLog(`Blocked suspicious pattern: ${lastWord}`, true);
+                        speak("Warning, suspicious input detected");
+                    } else {
+                        addLog(`Captured word: "${lastWord}"`);
+                        speak(lastWord);
+                    }
                     lastWordCount = words.length;
                 }
             } else {
@@ -130,7 +204,7 @@
             inputBox.value = '';
             lastWordCount = 0;
             window.speechSynthesis.cancel();
-            statusText.textContent = "Last spoken: None";
+            logBox.innerHTML = 'Log cleared. Waiting for input...';
         }
     </script>
 
