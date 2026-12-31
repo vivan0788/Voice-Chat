@@ -153,7 +153,7 @@
             if (modeSelect.value === 'word') {
                 modeHint.innerHTML = 'Kuch bhi type karein. Jaise hi <b>Space</b> ya <b>Enter</b> dabayenge, app turant wo word bolega.';
             } else {
-                modeHint.innerHTML = 'Kuch bhi type karein. Jaise hi <b>.</b>, <b>?</b>, <b>!</b> ya <b>Enter</b> dabayenge, app poora sentence bolega.';
+                modeHint.innerHTML = 'Kuch bhi type karein. Jaise hi aakhir mein <b>full stop (.)</b> lagayenge, app poora sentence bolega.';
             }
         });
 
@@ -169,14 +169,13 @@
 
             const selectedGender = voiceSelect.value;
 
-            // Available voices mein se male ya female voice dhundhne ki koshish karein
             let matchedVoice = null;
             if (selectedGender === 'female') {
                 matchedVoice = voices.find(v => /female|zira|heera|samantha|veena|karen|tessa/i.test(v.name));
-                utterance.pitch = 1.25; // Female tone ke liye thodi high pitch
+                utterance.pitch = 1.25;
             } else {
                 matchedVoice = voices.find(v => /male|david|ravi|mark|daniel|george|rishi/i.test(v.name));
-                utterance.pitch = 0.75; // Male tone ke liye thodi low pitch
+                utterance.pitch = 0.75;
             }
 
             if (matchedVoice) {
@@ -187,7 +186,7 @@
             statusText.textContent = "Last spoken: " + textToSpeak;
         }
 
-        // Mobile aur Desktop dono keyboard ke liye 'input' event best hai
+        // Mobile aur Desktop dono keyboard ke liye 'input' event
         inputBox.addEventListener('input', () => {
             const text = inputBox.value;
 
@@ -205,16 +204,16 @@
                     lastWordCount = text.trim() === '' ? 0 : words.length - 1;
                 }
             } else {
-                // Sentence by Sentence mode
-                if (/[.!?\n]$/.test(text)) {
-                    const sentences = text.split(/[.!?\n]+/).map(s => s.trim()).filter(s => s.length > 0);
+                // Sentence by Sentence mode (sirf full stop '.' par bolega)
+                if (text.endsWith('.')) {
+                    const sentences = text.split('.').map(s => s.trim()).filter(s => s.length > 0);
                     if (sentences.length > 0 && sentences.length !== lastSentenceCount) {
                         const lastSentence = sentences[sentences.length - 1];
                         speak(lastSentence);
                         lastSentenceCount = sentences.length;
                     }
                 } else {
-                    const sentences = text.split(/[.!?\n]+/).map(s => s.trim()).filter(s => s.length > 0);
+                    const sentences = text.split('.').map(s => s.trim()).filter(s => s.length > 0);
                     lastSentenceCount = sentences.length === 0 ? 0 : sentences.length - 1;
                 }
             }
