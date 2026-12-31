@@ -97,15 +97,15 @@
         <div class="voice-row">
             <label for="voiceSelect">Voice: </label>
             <select id="voiceSelect">
-                <option value="female">Female Voice</option>
-                <option value="male">Male Voice</option>
+                <option value="female">Female Voice (Natural)</option>
+                <option value="male">Male Voice (Natural)</option>
             </select>
         </div>
 
         <div class="controls">
             <div>
                 <label for="rate">Speed: </label>
-                <input type="range" id="rate" min="0.5" max="2" value="1" step="0.1">
+                <input type="range" id="rate" min="0.5" max="2" value="0.95" step="0.05">
             </div>
             <button onclick="clearText()">Clear</button>
         </div>
@@ -129,40 +129,59 @@
             window.speechSynthesis.onvoiceschanged = loadVoices;
         }
 
-        // Bolne wala function (Browser built-in API)
+        // Best aur natural voice chunne ke liye helper function
+        function pickNaturalVoice(gender) {
+            const isFemale = gender === 'female';
+            const femalePattern = /female|zira|heera|neerja|samantha|veena|karen|tessa|aria|jenny|sonia|natasha|google.*hindi|google uk english female/i;
+            const malePattern = /male|prabhat|ravi|david|mark|daniel|george|rishi|guy|ryan|google uk english male/i;
+            const genderPattern = isFemale ? femalePattern : malePattern;
+
+            // Priority 1: Natural / Neural / Google voice with matching gender
+            let match = voices.find(v =>
+                /natural|neural|online|google/i.test(v.name) && genderPattern.test(v.name)
+            );
+            // Priority 2: Any voice matching gender & Indian/English locale
+            if (!match) {
+                match = voices.find(v => /en-IN|en-GB|en-US/i.test(v.lang) && genderPattern.test(v.name));
+            }
+            // Priority 3: Any matching gender voice
+            if (!match) {
+                match = voices.find(v => genderPattern.test(v.name));
+            }
+            // Priority 4: Any Natural/Neural/Google English voice
+            if (!match) {
+                match = voices.find(v => /natural|neural|google/i.test(v.name) && /en/i.test(v.lang));
+            }
+            return match || null;
+        }
+
         function speak(word) {
             if (!('speechSynthesis' in window)) {
                 statusText.textContent = "Aapka browser speech support nahi karta.";
                 return;
             }
             const utterance = new SpeechSynthesisUtterance(word);
-            utterance.lang = 'en-IN'; // Indian English accent
+            utterance.lang = 'en-IN';
             utterance.rate = parseFloat(rateInput.value);
 
             const selectedGender = voiceSelect.value;
-
-            // Available voices mein se male ya female voice dhundhne ki koshish karein
-            let matchedVoice = null;
-            if (selectedGender === 'female') {
-                matchedVoice = voices.find(v => /female|zira|heera|samantha|veena|karen|tessa/i.test(v.name));
-                utterance.pitch = 1.25; // Female tone ke liye thodi high pitch
-            } else {
-                matchedVoice = voices.find(v => /male|david|ravi|mark|daniel|george|rishi/i.test(v.name));
-                utterance.pitch = 0.75; // Male tone ke liye thodi low pitch
-            }
+            const matchedVoice = pickNaturalVoice(selectedGender);
 
             if (matchedVoice) {
                 utterance.voice = matchedVoice;
+                // Natural voice ke liye pitch ko normal ke paas rakhein
+                utterance.pitch = selectedGender === 'female' ? 1.05 : 0.92;
+            } else {
+                // Fallback jab alag voice na mile
+                utterance.pitch = selectedGender === 'female' ? 1.15 : 0.85;
             }
 
             window.speechSynthesis.speak(utterance);
-            statusText.textContent = "Last spoken: " + word;
+            statusText.textContent = "Last spoken: " + word + (matchedVoice ? ` (${matchedVoice.name})` : "");
         }
 
-        // Mobile aur Desktop dono keyboard ke liye 'input' event best hai
-        inputBox.addEventListener('input', (e) => {
+        inputBox.addEventListener('input', () => {
             const text = inputBox.value;
-            // Check karein ki last character space ya newline hai ya nahi
             if (text.endsWith(' ') || text.endsWith('\n')) {
                 const words = text.trim().split(/\s+/);
                 if (words.length > 0 && words.length !== lastWordCount) {
