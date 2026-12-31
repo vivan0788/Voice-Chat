@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Live Word Speaker</title>
+    <title>VivanX Voice Chat</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -93,9 +93,8 @@
 <body>
 
     <div class="card">
-        <h2>Live Word Speaker</h2>
+        <h2>VivanX Voice Chat</h2>
 
-        <!-- Shuru mein Mode choose karne ka option -->
         <div class="voice-row">
             <label for="modeSelect">Mode: </label>
             <select id="modeSelect">
@@ -104,9 +103,9 @@
             </select>
         </div>
 
-        <p id="modeHint">Kuch bhi type karein. Jaise hi <b>Space</b> ya <b>Enter</b> dabayenge, app turant wo word bolega.</p>
+        <p id="modeHint">Type anything. Press <b>Space</b> or <b>Enter</b> and the app will speak the word immediately.</p>
         
-        <textarea id="inputBox" placeholder="Yahan type karna shuru karein..."></textarea>
+        <textarea id="inputBox" placeholder="Start typing here..."></textarea>
         
         <div class="voice-row bottom">
             <label for="voiceSelect">Voice: </label>
@@ -146,25 +145,23 @@
             window.speechSynthesis.onvoiceschanged = loadVoices;
         }
 
-        // Mode change hone par instruction text update karein
         modeSelect.addEventListener('change', () => {
             lastWordCount = 0;
             lastSentenceCount = 0;
             if (modeSelect.value === 'word') {
-                modeHint.innerHTML = 'Kuch bhi type karein. Jaise hi <b>Space</b> ya <b>Enter</b> dabayenge, app turant wo word bolega.';
+                modeHint.innerHTML = 'Type anything. Press <b>Space</b> or <b>Enter</b> and the app will speak the word immediately.';
             } else {
-                modeHint.innerHTML = 'Kuch bhi type karein. Jaise hi aakhir mein <b>full stop (.)</b> lagayenge, app poora sentence bolega.';
+                modeHint.innerHTML = 'Type anything. End your sentence with a <b>full stop (.)</b> and the app will speak the whole sentence.';
             }
         });
 
-        // Bolne wala function (Browser built-in API)
         function speak(textToSpeak) {
             if (!('speechSynthesis' in window)) {
-                statusText.textContent = "Aapka browser speech support nahi karta.";
+                statusText.textContent = "Your browser does not support speech synthesis.";
                 return;
             }
             const utterance = new SpeechSynthesisUtterance(textToSpeak);
-            utterance.lang = 'en-IN'; // Indian English accent
+            utterance.lang = 'en-IN';
             utterance.rate = parseFloat(rateInput.value);
 
             const selectedGender = voiceSelect.value;
@@ -186,12 +183,10 @@
             statusText.textContent = "Last spoken: " + textToSpeak;
         }
 
-        // Mobile aur Desktop dono keyboard ke liye 'input' event
         inputBox.addEventListener('input', () => {
             const text = inputBox.value;
 
             if (modeSelect.value === 'word') {
-                // Word by Word mode
                 if (text.endsWith(' ') || text.endsWith('\n')) {
                     const words = text.trim().split(/\s+/);
                     if (words.length > 0 && words.length !== lastWordCount) {
@@ -204,7 +199,6 @@
                     lastWordCount = text.trim() === '' ? 0 : words.length - 1;
                 }
             } else {
-                // Sentence by Sentence mode (sirf full stop '.' par bolega)
                 if (text.endsWith('.')) {
                     const sentences = text.split('.').map(s => s.trim()).filter(s => s.length > 0);
                     if (sentences.length > 0 && sentences.length !== lastSentenceCount) {
