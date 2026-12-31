@@ -54,10 +54,14 @@
             gap: 10px;
         }
         .voice-row {
-            margin-top: 12px;
+            margin-bottom: 12px;
             display: flex;
             align-items: center;
             gap: 10px;
+        }
+        .voice-row.bottom {
+            margin-top: 12px;
+            margin-bottom: 0;
         }
         select {
             flex: 1;
@@ -90,11 +94,21 @@
 
     <div class="card">
         <h2>Live Word Speaker</h2>
-        <p>Kuch bhi type karein. Jaise hi <b>Space</b> ya <b>Enter</b> dabayenge, app turant wo word bolega.</p>
+
+        <!-- Shuru mein Mode choose karne ka option -->
+        <div class="voice-row">
+            <label for="modeSelect">Mode: </label>
+            <select id="modeSelect">
+                <option value="word">Word by Word</option>
+                <option value="sentence">Sentence by Sentence</option>
+            </select>
+        </div>
+
+        <p id="modeHint">Kuch bhi type karein. Jaise hi <b>Space</b> ya <b>Enter</b> dabayenge, app turant wo word bolega.</p>
         
         <textarea id="inputBox" placeholder="Yahan type karna shuru karein..."></textarea>
         
-        <div class="voice-row">
+        <div class="voice-row bottom">
             <label for="voiceSelect">Voice: </label>
             <select id="voiceSelect">
                 <option value="female">Female Voice</option>
@@ -116,9 +130,12 @@
         const inputBox = document.getElementById('inputBox');
         const rateInput = document.getElementById('rate');
         const voiceSelect = document.getElementById('voiceSelect');
+        const modeSelect = document.getElementById('modeSelect');
+        const modeHint = document.getElementById('modeHint');
         const statusText = document.getElementById('status');
 
         let lastWordCount = 0;
+        let lastSentenceCount = 0;
         let voices = [];
 
         function loadVoices() {
@@ -129,13 +146,24 @@
             window.speechSynthesis.onvoiceschanged = loadVoices;
         }
 
+        // Mode change hone par instruction text update karein
+        modeSelect.addEventListener('change', () => {
+            lastWordCount = 0;
+            lastSentenceCount = 0;
+            if (modeSelect.value === 'word') {
+                modeHint.innerHTML = 'Kuch bhi type karein. Jaise hi <b>Space</b> ya <b>Enter</b> dabayenge, app turant wo word bolega.';
+            } else {
+                modeHint.innerHTML = 'Kuch bhi type karein. Jaise hi <b>.</b>, <b>?</b>, <b>!</b> ya <b>Enter</b> dabayenge, app poora sentence bolega.';
+            }
+        });
+
         // Bolne wala function (Browser built-in API)
-        function speak(word) {
+        function speak(textToSpeak) {
             if (!('speechSynthesis' in window)) {
                 statusText.textContent = "Aapka browser speech support nahi karta.";
                 return;
             }
-            const utterance = new SpeechSynthesisUtterance(word);
+            const utterance = new SpeechSynthesisUtterance(textToSpeak);
             utterance.lang = 'en-IN'; // Indian English accent
             utterance.rate = parseFloat(rateInput.value);
 
@@ -156,29 +184,46 @@
             }
 
             window.speechSynthesis.speak(utterance);
-            statusText.textContent = "Last spoken: " + word;
+            statusText.textContent = "Last spoken: " + textToSpeak;
         }
 
         // Mobile aur Desktop dono keyboard ke liye 'input' event best hai
-        inputBox.addEventListener('input', (e) => {
+        inputBox.addEventListener('input', () => {
             const text = inputBox.value;
-            // Check karein ki last character space ya newline hai ya nahi
-            if (text.endsWith(' ') || text.endsWith('\n')) {
-                const words = text.trim().split(/\s+/);
-                if (words.length > 0 && words.length !== lastWordCount) {
-                    const lastWord = words[words.length - 1];
-                    speak(lastWord);
-                    lastWordCount = words.length;
+
+            if (modeSelect.value === 'word') {
+                // Word by Word mode
+                if (text.endsWith(' ') || text.endsWith('\n')) {
+                    const words = text.trim().split(/\s+/);
+                    if (words.length > 0 && words.length !== lastWordCount) {
+                        const lastWord = words[words.length - 1];
+                        speak(lastWord);
+                        lastWordCount = words.length;
+                    }
+                } else {
+                    const words = text.trim().split(/\s+/);
+                    lastWordCount = text.trim() === '' ? 0 : words.length - 1;
                 }
             } else {
-                const words = text.trim().split(/\s+/);
-                lastWordCount = text.trim() === '' ? 0 : words.length - 1;
+                // Sentence by Sentence mode
+                if (/[.!?\n]$/.test(text)) {
+                    const sentences = text.split(/[.!?\n]+/).map(s => s.trim()).filter(s => s.length > 0);
+                    if (sentences.length > 0 && sentences.length !== lastSentenceCount) {
+                        const lastSentence = sentences[sentences.length - 1];
+                        speak(lastSentence);
+                        lastSentenceCount = sentences.length;
+                    }
+                } else {
+                    const sentences = text.split(/[.!?\n]+/).map(s => s.trim()).filter(s => s.length > 0);
+                    lastSentenceCount = sentences.length === 0 ? 0 : sentences.length - 1;
+                }
             }
         });
 
         function clearText() {
             inputBox.value = '';
             lastWordCount = 0;
+            lastSentenceCount = 0;
             window.speechSynthesis.cancel();
             statusText.textContent = "Last spoken: None";
         }
